@@ -12,11 +12,12 @@ Bagian yang TIDAK wajib ada (skrip tetap jalan dan memberi peringatan bila tidak
   weights/best.pt           -> bila tidak ada, run diberi tanda peringatan
 
 Pemakaian (dari folder proyek PJ1):
-  pip install mlflow
+  pip install -r ../requirements.txt
   python 08_catat_mlflow.py --nim 4222401003
   python 08_catat_mlflow.py --nim 4222401003 --ukur-fps                  # ukur FPS di CPU laptop
   python 08_catat_mlflow.py --nim 4222401003 --ukur-fps --device 0       # ukur FPS di GPU / Jetson
-  mlflow ui                                                              # buka http://127.0.0.1:5000
+  python 08_catat_mlflow.py --nim 4222401003 --champion E4_epochs50      # tandai champion
+  mlflow ui --backend-store-uri sqlite:///mlflow.db                      # buka http://127.0.0.1:5000
 Menjalankan ulang aman: run lama dengan nama yang sama diganti, tidak dobel.
 """
 import argparse

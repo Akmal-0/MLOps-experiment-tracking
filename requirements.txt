@@ -1,0 +1,16 @@
+# Core runtime PJ1 — RET503 Pertemuan 9
+# Python 3.12.3
+#
+# Catatan: jika memakai GPU NVIDIA, instal PyTorch yang sesuai dengan versi CUDA
+# pada mesin Anda terlebih dahulu, lalu pasang paket lain dengan perintah yang sama.
+# Contoh: https://pytorch.org/get-started/locally/
+
+ultralytics==8.4.237
+mlflow==3.18.1
+torch==2.15.0
+torchvision==0.29.2
+opencv-python==5.1.0.95
+numpy==2.5.5
+pandas==3.1.2
+PyYAML==6.0.4
+matplotlib==3.11.2

@@ -1,0 +1,31 @@
+==============================================================================
+  PRAKTIK TERPADU MINGGU 4-7 - RET503
+  Diperbarui untuk Pertemuan 9: MLOps Experiment Tracking
+==============================================================================
+  NIM / Nama    : 4222401044 / Athaillah Akmal
+  Waktu update  : 14-12-2026 23:59
+  Dataset       : dataset_bbox_split (sidik jari label: B22C2E4BD1EE)
+  Pengaturan    : model yolo26n, epochs 30/50, imgsz 416/640, batch 8
+  Benchmark FPS : CPU 13th Gen Intel Core i7-13650HX, batch 1, 50 gambar
+==============================================================================
+  Eksperimen      Perubahan       mAP50   mAP50-95      P       R     FPS    ms   Status
+  E1_pretrained   -               0.9950    0.9495   0.9974  0.9972    54.9  18.2   Lolos
+  E2_scratch      pretrained=False 0.9945    0.9236   0.9948  0.9910    49.3  20.3   Lolos
+  E3_tuning       imgsz=640        0.9948    0.9530   0.9928  0.9965    29.6  33.8   Gagal (53.7%)
+  E4_epochs50     epochs=50        0.9997    0.9509   0.9939  0.9932    55.1  18.2   Champion
+==============================================================================
+  Model champion (mAP50-95 val tertinggi di antara run yang lolos batas
+  kecepatan >=80% FPS tercepat): E4_epochs50
+  Hasil di data TEST (sekali saja) : mAP50 1.0000 | mAP50-95 0.9497
+  Confidence threshold (kurva F1)  : 0.790 (F1 0.99)
+  Run ID champion                  : aadf91f1396a4e11996b11e1303905b6
+==============================================================================
+  Catatan:
+  - E3_tuning memiliki val mAP50-95 tertinggi (0.9530), tetapi hanya 29.6 FPS
+    (53.7% dari run tercepat) sehingga tidak memenuhi batas kecepatan.
+  - E4_epochs50 dipilih karena val mAP50-95 0.9509 dan 55.1 FPS (18.2 ms).
+  - inferensi_ms pada tabel adalah waktu validasi di GPU; FPS dan latency_ms
+    diukur di CPU yang sama untuk semua run.
+  - File bobot best.pt disimpan lokal di hasil_praktik/<run>/weights/ dan
+    tidak disertakan di repositori Git.
+==============================================================================

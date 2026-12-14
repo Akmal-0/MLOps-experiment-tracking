@@ -1,0 +1,3 @@
+blue_earth_block
+red_earth_block
+sky_block

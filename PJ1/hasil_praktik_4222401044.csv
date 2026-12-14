@@ -1,0 +1,5 @@
+eksperimen,perubahan,pretrained,mAP50,mAP50-95,precision,recall,inferensi_ms,waktu_latih_menit,imgsz,fps,latency_ms,latency_p95_ms,status,bobot
+E1_pretrained,-,True,0.995,0.9495,0.9974,0.9972,0.87,9.41,416,54.9,18.2,18.9,Lolos,hasil_praktik/E1_pretrained/weights/best.pt (lokal; tidak disertakan)
+E2_scratch,pretrained=False,False,0.9945,0.9236,0.9948,0.991,0.78,9.45,416,49.3,20.3,26.3,Lolos,hasil_praktik/E2_scratch/weights/best.pt (lokal; tidak disertakan)
+E3_tuning,imgsz=640,True,0.9948,0.953,0.9928,0.9965,1.79,13.79,640,29.6,33.8,41.4,Gagal batas kecepatan,hasil_praktik/E3_tuning/weights/best.pt (lokal; tidak disertakan)
+E4_epochs50,epochs=50,True,0.9997,0.9509,0.9939,0.9932,0.81,17.08,416,55.1,18.2,20.7,Champion,hasil_praktik/E4_epochs50/weights/best.pt (lokal; tidak disertakan)

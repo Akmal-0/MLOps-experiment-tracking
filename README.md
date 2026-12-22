@@ -64,13 +64,13 @@ All four runs were benchmarked under identical conditions on **`NVIDIA GeForce R
 ## Evaluation Artifacts (`E4_epochs50`)
 
 ### Training & Validation Curves
-![E4_epochs50 Training Results](hasil_praktik/E4_epochs50/results.png)
+![E4_epochs50 Training Results](PJ1/hasil_praktik/E4_epochs50/results.png)
 
 ### Confusion Matrix
-![E4_epochs50 Confusion Matrix](hasil_praktik/E4_epochs50/confusion_matrix.png)
+![E4_epochs50 Confusion Matrix](PJ1/hasil_praktik/E4_epochs50/confusion_matrix.png)
 
-### Validation Predictions Sample
-![E4_epochs50 Validation Predictions](hasil_praktik/E4_epochs50/val_batch0_pred.jpg)
+### F1 Curve
+![E4_epochs50 F1 Curve](PJ1/hasil_praktik/E4_epochs50/BoxF1_curve.png)
 
 ---
 

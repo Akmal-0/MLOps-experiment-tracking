@@ -73,3 +73,8 @@ desktop.ini
 .idea/
 *.swp
 *~
+
+# ---------------------------------------------------------------------------
+# Dokumen Word laporan (lokal)
+# ---------------------------------------------------------------------------
+/docs/laporan/4222401044_Athaillah Akmal_Laporan Pertemuan 9_RET503.docx

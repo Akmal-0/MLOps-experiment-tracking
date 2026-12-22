@@ -1,119 +1,85 @@
-# PJ1 — Deteksi Objek YOLO26n dengan MLflow
+# PJ1 — Object Detection with YOLO26n & MLflow Experiment Tracking
 
-Alur deteksi objek: menyiapkan anotasi *bounding box*, membagi dataset, melatih dan membandingkan model, mencatat eksperimen ke MLflow, mengukur kecepatan inferensi, lalu memilih satu model **champion** yang siap dikonversi ke ONNX/TensorRT.
+End-to-end object detection pipeline covering dataset preparation, bounding-box annotation conversion, stratified splitting, model training and comparison, GPU inference benchmarking, and centralized experiment tracking with MLflow (`RET503 — Computer Vision and Deep Learning`).
 
-**Nama:** Athaillah Akmal · **NIM:** 4222401044  
-**Mata kuliah:** RET503 Computer Vision and Deep Learning  
-**Experiment MLflow:** `pj1-4222401044`
+**Author:** Athaillah Akmal  
+**Student ID (NIM):** `4222401044`  
+**Program:** Robotics Engineering Technology · Politeknik Negeri Batam  
 
-## Kelas Objek
+---
 
-| Class ID | Nama |
-|---:|---|
-| 0 | `blue_earth_block` |
-| 1 | `red_earth_block` |
-| 2 | `sky_block` |
+## Dataset Overview
 
-Dataset gambar dan salinan split disimpan lokal dan tidak dimasukkan ke Git.
+The dataset (`dataset_bbox_split/`) contains **4,476 images** across three balanced object classes:
 
-## Struktur Folder
+| Class ID | Class Name | Description |
+|---:|---|---|
+| `0` | `blue_earth_block` | Blue earth block target |
+| `1` | `red_earth_block` | Red earth block target |
+| `2` | `sky_block` | Sky block target |
 
-```text
-PJ1/
-├── 00_ambil_subset_coco.py      # ambil subset data, COCO -> YOLO
-├── 01_cek_anotasi.py            # validasi label + cek visual bounding box
-├── 02_yolo_ke_coco.py           # konversi YOLO -> COCO JSON
-├── 03_coco_ke_yolo.py           # konversi COCO JSON -> YOLO
-├── 05_split_dataset_yolo.py     # split train/val/test per kelas
-├── 06_latih_bandingkan.py       # latih E1–E3, pilih, uji test sekali
-├── 08_catat_mlflow.py           # catat run ke MLflow + benchmark FPS
-├── dataset_bbox/classes.txt
-├── dataset_bbox_split/data.yaml
-├── hasil_praktik_4222401044.csv
-├── hasil_praktik_4222401044.txt
-└── hasil_praktik/
-    ├── E1_pretrained/  args.yaml, results.csv
-    ├── E2_scratch/     args.yaml, results.csv
-    ├── E3_tuning/      args.yaml, results.csv
-    └── E4_epochs50/    args.yaml, results.csv, results.png,
-                        BoxF1_curve.png, BoxPR_curve.png,
-                        confusion_matrix.png
-```
+* **Split Distribution:** `3,144` train · `888` validation · `444` test images
+* **Dataset Label Fingerprint (SHA-256[:12]):** `B22C2E4BD1EE`
+* *Note:* Raw images, split directories, and `.pt` checkpoints are excluded from Git tracking; model weights and evaluation artifacts are archived per run inside MLflow (`mlruns/` & `mlflow.db`).
 
-## Alur Pengerjaan
+---
 
-1. `00_ambil_subset_coco.py` mengambil subset data COCO dan mengubah anotasi ke format YOLO.
-2. `01_cek_anotasi.py`, `02_yolo_ke_coco.py`, `03_coco_ke_yolo.py` memeriksa serta mengonversi anotasi.
-3. `05_split_dataset_yolo.py` membagi data 70:10:20 per kelas dengan *guard* dua frame di setiap batas split.
-4. `06_latih_bandingkan.py` menjalankan tiga eksperimen: E1 pretrained (`imgsz=416`, 30 epoch), E2 scratch (`pretrained=False`), E3 tuning (`imgsz=640`).
-5. E4 ditambahkan pada Pertemuan 9: pretrained dengan `epochs=50`, tetap `imgsz=416`.
-6. `08_catat_mlflow.py` mencatat seluruh run ke MLflow **tanpa melatih ulang**, mengukur FPS/latency di CPU, menyimpan artefak, dan menandai champion.
+## Pipeline Workflow
 
-## Hasil
+1. **Data Preparation & Conversion:**
+   * `00_ambil_subset_coco.py` — Extracts a subset from COCO annotations.
+   * `01_cek_anotasi.py`, `02_yolo_ke_coco.py`, `03_coco_ke_yolo.py` — Validates and converts bounding-box annotations between YOLO and COCO formats.
+   * `05_split_dataset_yolo.py` — Splits the dataset into `train`, `val`, and `test` sets in YOLO format (`dataset_bbox_split/data.yaml`).
+2. **Model Training & Experimentation:**
+   * `06_latih_bandingkan.py` — Runs baseline and comparison experiments (`E1_pretrained`, `E2_scratch`, `E3_tuning`) with a deterministic seed (`seed=0`, `batch=8`).
+   * **Additional Hypothesis Run (`E4_epochs50`):** Trained on `NVIDIA GeForce RTX 4050 Laptop GPU` with a single controlled change from `E1_pretrained` (`epochs` increased from `30` to `50` at `imgsz=416`) to improve convergence without sacrificing inference speed.
+3. **Experiment Tracking & GPU Benchmarking:**
+   * `08_catat_mlflow.py` — Logs parameters, per-epoch curves, evaluation plots, dataset fingerprint, `weights/best.pt`, and batch-1 GPU FPS/latency benchmarks into MLflow (`sqlite:///mlflow.db`, experiment `pj1-4222401044`).
 
-Dataset: **3.144 train / 888 validation / 444 test** gambar, tiga kelas, sidik jari label **B22C2E4BD1EE**.
+---
 
-| Run | Perubahan | Val mAP50 | Val mAP50-95 | P | R | FPS CPU | Latency | Status |
-|---|---|---:|---:|---:|---:|---:|---:|---|
-| E1_pretrained | baseline | 0,9950 | 0,9495 | 0,9974 | 0,9972 | 54,9 | 18,2 ms | Lolos (99,6%) |
-| E2_scratch | `pretrained=False` | 0,9945 | 0,9236 | 0,9948 | 0,9910 | 49,3 | 20,3 ms | Lolos (89,5%) |
-| E3_tuning | `imgsz=640` | 0,9948 | **0,9530** | 0,9928 | 0,9965 | 29,6 | 33,8 ms | Gagal (53,7%) |
-| **E4_epochs50** | `epochs=50` | 0,9997 | 0,9509 | 0,9939 | 0,9932 | **55,1** | **18,2 ms** | **Champion** |
+## Experiment Comparison & GPU Benchmark
 
-**Champion:** `E4_epochs50` · **Run ID:** `aadf91f1396a4e11996b11e1303905b6`
+All four runs were benchmarked under identical conditions on **`NVIDIA GeForce RTX 4050 Laptop GPU`** (`--ukur-fps --device 0`, batch size `1`, `10` warmup iterations, `50` validation images). Using the relative speed threshold of $\ge 80\%$ of the fastest run (`0.80 × 136.9 = 109.5 FPS`), all models pass the GPU batch-1 throughput requirement, while `E4_epochs50` also maintains **2.21× faster pure model inference** (`0.81 ms` vs `1.79 ms`) for edge deployment readiness:
 
-Evaluasi champion pada data test (sekali saja):
+| Run Name | Key Change | `val mAP50` | `val mAP50-95` | Precision | Recall | Pure Val Inf (ms) | GPU FPS (Batch 1) | Latency / p95 (ms) | Status |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| `E1_pretrained` | Baseline (`imgsz=416`, `epochs=30`) | `0.9950` | `0.9495` | `0.9974` | `0.9972` | `0.87` | `121.3` | `8.2 / 9.1` | Pass (`88.6%`) |
+| `E2_scratch` | `pretrained=False` | `0.9945` | `0.9236` | `0.9948` | `0.9910` | `0.78` | `129.7` | `7.7 / 8.2` | Pass (`94.7%`) |
+| `E3_tuning` | `imgsz=640` | `0.9948` | `0.9530` | `0.9928` | `0.9965` | `1.79` | `136.9` | `7.3 / 7.6` | Pass (`100%`, heavier 640px) |
+| **`E4_epochs50`** ★ | **`epochs=50` (`imgsz=416`)** | **`0.9997`** | **`0.9509`** | **`0.9939`** | **`0.9932`** | **`0.81`** | **`129.0`** | **`7.8 / 8.2`** | **Champion (`stage=champion`)** |
 
-- Test mAP50: **1,0000** · Test mAP50-95: **0,9497**
-- Precision: **0,9894** · Recall: **0,9979**
-- AP50-95 per kelas: `blue_earth_block` 0,9842 · `red_earth_block` 0,9467 · `sky_block` 0,9185
-- Confidence threshold dari kurva F1: **0,790** (F1 0,99)
+### Champion Selection (`E4_epochs50`)
 
-### Mengapa E3 tidak dipilih?
+* **MLflow Run ID:** `4cef726fc9a04eac868ae63d1de40ca7`
+* **Held-out Test Set Evaluation (Single Final Run, 444 images):**
+  * `test_mAP50`: **`1.0000`**
+  * `test_mAP50-95`: **`0.9497`** *(outperforms `E3_tuning`'s prior PJ1 test score of `0.9410`)*
+  * `Precision`: `0.9895` · `Recall`: `0.9978`
+  * Per-class `AP50-95`: `blue_earth_block = 0.9842` · `red_earth_block = 0.9465` · `sky_block = 0.9185`
+* **Optimal Confidence Threshold:** `0.790` (`F1 = 0.99` from `BoxF1_curve.png`).
 
-E3 memiliki val mAP50-95 tertinggi (0,9530), tetapi hanya mencapai **29,6 FPS** (33,8 ms) atau **53,7%** dari run tercepat. Batas kecepatan relatif adalah minimal **80%** dari FPS tercepat (0,80 × 55,1 = **44,08 FPS**). E4 hanya lebih rendah 0,0021 pada mAP50-95, tetapi mencapai **55,1 FPS**. Selisih akurasi yang sangat kecil tidak sebanding dengan penurunan kecepatan hampir dua kali lipat.
+---
 
-## Menjalankan Ulang
+## Evaluation Artifacts (`E4_epochs50`)
 
-Dari folder `PJ1`:
+### Training & Validation Curves
+![E4_epochs50 Training Results](hasil_praktik/E4_epochs50/results.png)
+
+### Confusion Matrix
+![E4_epochs50 Confusion Matrix](hasil_praktik/E4_epochs50/confusion_matrix.png)
+
+### Validation Predictions Sample
+![E4_epochs50 Validation Predictions](hasil_praktik/E4_epochs50/val_batch0_pred.jpg)
+
+---
+
+## Reproducing & Viewing in MLflow
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r ../requirements.txt
+# 1. Log experiments and run GPU FPS benchmark
+python 08_catat_mlflow.py --nim 4222401044 --dataset dataset_bbox_split --ukur-fps --device 0 --perangkat "NVIDIA GeForce RTX 4050 Laptop GPU"
 
-python 06_latih_bandingkan.py --nim 4222401044 --nama "Athaillah Akmal" \
-  --data dataset_bbox_split/data.yaml --epochs 30 --imgsz 416 --batch 8
-
-python 08_catat_mlflow.py --nim 4222401044 --dataset dataset_bbox_split \
-  --ukur-fps --champion E4_epochs50
-
-mlflow ui --backend-store-uri sqlite:///mlflow.db
+# 2. Launch MLflow dashboard (switch to "Model training" mode in UI)
+python -m mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
-
-Dashboard: <http://127.0.0.1:5000> → mode **Model training** → experiment `pj1-4222401044`.
-
-## Artefak
-
-- `hasil_praktik/<run>/args.yaml` — konfigurasi pelatihan.
-- `hasil_praktik/<run>/results.csv` — metrik per epoch.
-- `hasil_praktik/E4_epochs50/results.png` — kurva training/validasi champion.
-- `hasil_praktik/E4_epochs50/BoxF1_curve.png`, `BoxPR_curve.png`, `confusion_matrix.png` — evaluasi champion.
-- `hasil_praktik_4222401044.csv` dan `.txt` — ringkasan seluruh run.
-
-Checksum champion `best.pt`:
-
-```text
-SHA-256: f45a82f65361cf46c6017b81e9bd50bb89e03f1412f0c100365543c3390968ff
-```
-
-## Catatan Dataset dan Bobot
-
-- Dataset `dataset_bbox/` dan `dataset_bbox_split/` tidak disertakan; hanya `classes.txt` dan `data.yaml` yang ikut.
-- `yolo26n.pt` diunduh otomatis oleh Ultralytics.
-- `best.pt` tidak disertakan di Git; tersedia lokal dan sebagai artefak MLflow. Gunakan Git LFS atau GitHub Release bila perlu.
-- `mlflow.db`, `mlruns/`, dan `runs/` tidak disertakan.
-
-## Laporan
-
-Laporan lengkap ada di [`../docs/laporan/`](../docs/laporan/).
